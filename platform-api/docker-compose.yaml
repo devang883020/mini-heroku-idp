@@ -1,0 +1,46 @@
+version: '3.8'
+
+services:
+  api:
+    build: .
+    ports:
+      - "8000:8000"
+    environment:
+      - WEBHOOK_SECRET=${WEBHOOK_SECRET}
+      - REDIS_URL=redis://redis:6379
+      - GITHUB_TOKEN=${GITHUB_TOKEN}
+      - GITOPS_REPO_URL=${GITOPS_REPO_URL}
+      - ARGOCD_URL=${ARGOCD_URL}
+      - ARGOCD_TOKEN=${ARGOCD_TOKEN}
+      - AWS_ACCESS_KEY_ID=${AWS_ACCESS_KEY_ID}
+      - AWS_SECRET_ACCESS_KEY=${AWS_SECRET_ACCESS_KEY}
+      - AWS_REGION=ap-south-1
+    volumes:
+      - /var/run/docker.sock:/var/run/docker.sock
+      - ./platform.db:/app/platform.db
+    depends_on:
+      - redis
+
+  worker:
+    build: .
+    command: python worker.py
+    environment:
+      - WEBHOOK_SECRET=${WEBHOOK_SECRET}
+      - REDIS_URL=redis://redis:6379
+      - GITHUB_TOKEN=${GITHUB_TOKEN}
+      - GITOPS_REPO_URL=${GITOPS_REPO_URL}
+      - ARGOCD_URL=${ARGOCD_URL}
+      - ARGOCD_TOKEN=${ARGOCD_TOKEN}
+      - AWS_ACCESS_KEY_ID=${AWS_ACCESS_KEY_ID}
+      - AWS_SECRET_ACCESS_KEY=${AWS_SECRET_ACCESS_KEY}
+      - AWS_REGION=ap-south-1
+    volumes:
+      - /var/run/docker.sock:/var/run/docker.sock
+      - ./platform.db:/app/platform.db
+    depends_on:
+      - redis
+
+  redis:
+    image: redis:7-alpine
+    ports:
+      - "6379:6379"
